@@ -69,6 +69,7 @@ export const STRUCT_FULL = "#3fcf6e", STRUCT_WANTS = "#ee3b4b";
 export const POI = "#38e6ff";
 
 const sprites = new Map<string, { c: HTMLCanvasElement; n: number }>();
+const SPRITES = 400;
 let fontLoads = 0;
 if (typeof document !== "undefined") document.fonts?.addEventListener("loadingdone", () => { sprites.clear(); fontLoads++; });
 /** How many times fonts have finished loading: a canvas kept from before one may have its text in the fallback font. */
@@ -76,28 +77,31 @@ export const fontEpoch = () => fontLoads;
 
 /** A glowing icon drawn once onto a little canvas of its own, then copied wherever it goes: the
  *  glow (shadowBlur) is slow to draw, and the minimap and compass draw the same icons every frame.
- *  Copied only where the canvas is moved, not turned or scaled, and kept for each quarter-pixel offset,
- *  so the copy lands on the same pixels the icon would have. half: how far the icon and its glow
+ *  Copied only where the canvas is moved, not turned or scaled, to the part of a pixel it lands on
+ *  rather than kept for each: one kept for every quarter-pixel offset was more than the cache held,
+ *  so moving about drew dozens of new canvases a second, each holding graphics memory until it was
+ *  collected, and enough of those made the graphics give out. half: how far the icon and its glow
  *  reach from (x, y). ownAlpha: the icon sets its own opacity, whatever the caller's. */
 function sprite(g: CanvasRenderingContext2D, x: number, y: number, half: number, key: string, ownAlpha: boolean, draw: (s: CanvasRenderingContext2D, x: number, y: number) => void) {
   const m = g.getTransform();
   if (Math.abs(m.a - 1) > 1e-6 || Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6 || Math.abs(m.d - 1) > 1e-6) return draw(g, x, y);
-  const px = Math.round((m.e + x) * 4) / 4, py = Math.round((m.f + y) * 4) / 4;
-  const ix = Math.floor(px), iy = Math.floor(py), fx = px - ix, fy = py - iy;
-  const id = `${key}|${half.toFixed(2)}|${fx}|${fy}`;
+  const id = `${key}|${half.toFixed(2)}`;
   let s = sprites.get(id);
-  if (!s) {
-    if (sprites.size > 1000) sprites.clear();
+  if (s) sprites.delete(id);
+  else {
+    // the least lately used goes, its canvas emptied there and then so its memory doesn't wait for the collector
+    if (sprites.size >= SPRITES) { const [k, old] = sprites.entries().next().value!; old.c.width = old.c.height = 0; sprites.delete(k); }
     const n = Math.ceil(half), c = document.createElement("canvas");
     c.width = c.height = 2 * n;
-    draw(c.getContext("2d")!, n + fx, n + fy);
-    sprites.set(id, (s = { c, n }));
+    draw(c.getContext("2d")!, n, n);
+    s = { c, n };
   }
+  sprites.set(id, s);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (ownAlpha) g.globalAlpha = 1;
   g.shadowColor = "transparent";
-  g.drawImage(s.c, ix - s.n, iy - s.n);
+  g.drawImage(s.c, m.e + x - s.n, m.f + y - s.n);
   g.restore();
 }
 
