@@ -164,6 +164,12 @@ Voice chat's delay from one player's mic to another's ears can be measured with
 `node tools/voicelag.mjs --game` (two pages linked over real WebRTC, fake mic; `--old` for the
 settings before it was tuned, and the top of the file has the rest).
 
+For anything that might slow the game down over time (new lights, materials made per square,
+canvases, caches), run the soak check: `cd web && npx vite build && node ../tools/soak.mjs`. It
+drives two laps of Bath in a muted headless Chrome (about 20 minutes) and fails if the view by the
+Abbey costs more afterwards, or if what's kept keeps growing. `?perfwatch=1` (on by itself under
+`npm run dev`) prints in the console which setting made each shader built after the start.
+
 Soundtrack tracks can be checked with `node tools/check_tracks.mjs web/src/tracks/<track>.ts`
 (after `npm install`).
 
