@@ -1,4 +1,6 @@
-// A neon shop sign for the outside of a house: dark board, glowing tube lettering, a soft halo and a coloured light.
+// A neon shop sign for the outside of a house: dark board, glowing tube lettering and a soft halo.
+// No real light: a sign coming into the scene would change the number of lights, and every
+// material in sight would have its shader built again for the new number.
 import * as THREE from "three";
 
 const FONT = "'Arial Black', 'Arial Rounded MT Bold', 'Helvetica Neue', Arial, sans-serif";
@@ -98,10 +100,6 @@ export function neonSign(text: string, colour: string): { group: THREE.Group; up
   halo.position.set(0, H / 2, 0.032);
   group.add(halo);
 
-  const light = new THREE.PointLight(colour, 6, 8, 2);
-  light.position.set(0, H / 2, 0.6);
-  group.add(light);
-
   // flicker: steady with a faint hum, and a stutter every few seconds
   let nextStutter = 2 + Math.random() * 3;
   let stutterEnd = 0;
@@ -120,7 +118,6 @@ export function neonSign(text: string, colour: string): { group: THREE.Group; up
     }
     textMat.opacity = Math.min(1, k);
     haloMat.opacity = 0.35 * k * k;
-    light.intensity = 6 * k;
   };
 
   const dispose = () => {

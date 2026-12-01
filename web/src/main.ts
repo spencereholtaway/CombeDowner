@@ -40,6 +40,7 @@ import { easelUp, onEaselRelock } from "./easel";
 import { closeButton, closeModals, modalUp, onModal, onModalRelock } from "./modal";
 import { openChat } from "./chat";
 import { Unlit } from "./unlit";
+import { perfWatch } from "./perfwatch";
 import { Trackpad } from "./trackpad";
 import { gamesUnlocked, openGames, useGames, whenGames } from "./gameslist";
 
@@ -64,6 +65,7 @@ watchLoading(canvas);
 // (no smoothing on the screen itself: the world is drawn, smoothed, into the smaller picture post.ts
 // keeps, and the screen only gets that blown up, so smoothing it again just cost time on big screens)
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+if (import.meta.env.DEV || params.get("perfwatch") === "1") perfWatch(renderer);
 renderer.localClippingEnabled = true;   // (only the car you drive from inside uses it: its cabin cut out of the body, vehicles.ts)
 itemPicRenderer(renderer);   // wardrobe rewards draw their item with this, not a second context (itempic.ts)
 // iPads have very dense screens: render a little below native resolution to keep the frame rate up
